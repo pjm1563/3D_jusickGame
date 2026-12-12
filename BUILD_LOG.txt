@@ -1,0 +1,13 @@
+== HouseBuilder 2026-12-12 오전 10:44:57 ==
+scene saved: True -> Assets/Scenes/HouseScene.unity
+objects: 204
+  OUT   Outside/CityBackdrop  x[-11.20,12.80] z[6.20,6.20] y[-3.40,8.60]
+audit: renderers=173 outside=1 floating=0 spawnBlocked=0
+  MON MonitorMain   yaw=   0.0  innerZ= 2.710  outerZ= 2.710  shape=V  faceDot=1.00
+  MON MonitorLeft   yaw= -20.0  innerZ= 2.710  outerZ= 2.518  shape=U  faceDot=0.98
+  MON MonitorRight  yaw=  20.0  innerZ= 2.710  outerZ= 2.518  shape=U  faceDot=0.98
+  HIT MonitorLeft_Hit -> Market / 왼쪽 모니터 · 시세 보드
+  HIT MonitorMain_Hit -> Terminal / 가운데 모니터 · 거래 단말기
+  HIT MonitorRight_Hit -> News / 오른쪽 모니터 · 뉴스/기사
+previews written to _preview/
+OK
