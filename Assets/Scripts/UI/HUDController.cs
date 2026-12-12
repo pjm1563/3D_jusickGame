@@ -147,8 +147,8 @@ namespace StockHouse
             help.anchorMin = help.anchorMax = new Vector2(1f, 0f);
             help.pivot = new Vector2(1f, 0f);
             help.anchoredPosition = new Vector2(-20f, 20f);
-            UITheme.Label(UITheme.Fill(help, "helpText"), "WASD 이동 · E 상호작용 · 왼쪽 시세 / 오른쪽 뉴스 · TAB 거래 · ESC 닫기", 12, UITheme.Dim, TextAnchor.MiddleRight);
-
+            //UITheme.Label(UITheme.Fill(help, "helpText"), "WASD 이동 · E 상호작용 · 왼쪽 시세 / 오른쪽 뉴스 · TAB 거래 · ESC 닫기", 12, UITheme.Dim, TextAnchor.MiddleRight);
+            UITheme.Label(UITheme.Fill(help, "helpText"), "WASD 이동 · E 상호작용 · 왼쪽 시세 / 오른쪽 뉴스 · TAB 거래 / ESC 게임종료(임시)", 12, UITheme.Dim, TextAnchor.MiddleRight);
             BuildBlackout();
             BuildSleep();
         }
