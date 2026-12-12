@@ -64,7 +64,9 @@ namespace StockHouse
             if (hex.StartsWith("#")) hex = hex.Substring(1);
             if (hex.Length == 6) hex += "FF";
             uint v = System.Convert.ToUInt32(hex, 16);
-            return new Color(((v >> 16) & 0xFF) / 255f, ((v >> 8) & 0xFF) / 255f, (v & 0xFF) / 255f, (v & 0xFF) / 255f);
+            // "#RRGGBBAA" 순서. (6자리면 알파 FF 를 붙여 8자리로 만든 뒤 파싱)
+            return new Color(((v >> 24) & 0xFF) / 255f, ((v >> 16) & 0xFF) / 255f,
+                ((v >> 8) & 0xFF) / 255f, (v & 0xFF) / 255f);
         }
 
         /// <summary>좌상단 기준(x,y)으로 RectTransform 생성.</summary>

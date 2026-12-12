@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace StockHouse
 {
@@ -25,7 +25,7 @@ namespace StockHouse
         {
             var gm = GameManager.I;
 
-            if (gm != null && gm.IsUIOpen)
+            if (gm != null && (gm.IsUIOpen || gm.IsSleeping))
             {
                 SetCurrent(null);
                 return;

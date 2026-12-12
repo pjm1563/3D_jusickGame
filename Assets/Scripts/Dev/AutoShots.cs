@@ -99,6 +99,36 @@ namespace StockHouse
                 gm.CloseAll();
                 yield return new WaitForSeconds(0.35f);
 
+                // CloseAll 이 canMove 를 되돌리므로, 연출용 시점은 그 뒤에 잠근다.
+                player.canMove = false;
+
+                // 3-b) 실제 모니터 유리에 흐르는 화면(월드 스페이스 UI)
+                Pose(player, new Vector3(1.10f, 0.06f, 1.60f), 0f, 14f);
+                yield return new WaitForSeconds(1.2f);
+                Shot("play_16_모니터_화면");
+                LogScreenView(cam, "desk");
+
+                // 3-b-2) 가운데 모니터 접사 (글자/차트가 실제로 보이는지)
+                Pose(player, new Vector3(1.10f, 0.06f, 1.92f), 0f, 31f);
+                yield return new WaitForSeconds(1.0f);
+                Shot("play_16b_모니터_확대");
+
+                var scenery = FindObjectOfType<SceneryBackground>();
+                Debug.Log("[AutoShots] monitors screen shot | scenery=" +
+                    (scenery != null ? scenery.CurrentKey : "NULL") +
+                    " | posts=" + (gm.feed != null ? gm.feed.posts.Count : -1));
+
+                // 3-c) 거실 TV 광고
+                Pose(player, new Vector3(-1.05f, 0.06f, -0.95f), -142f, 0f);
+                yield return new WaitForSeconds(1.2f);
+                Shot("play_17_TV광고");
+                LogScreenView(cam, "tv");
+
+                Pose(player, new Vector3(-2.60f, 0.06f, -1.35f), 180f, 0f);
+                yield return new WaitForSeconds(1.0f);
+                Shot("play_17b_TV확대");
+                Debug.Log("[AutoShots] tv ad shot");
+
                 // 4) 정전 연출
                 if (gm.weather != null)
                 {
@@ -131,6 +161,25 @@ namespace StockHouse
                     yield return new WaitForSeconds(2.4f);
                     Shot("play_11_기상");
                     Debug.Log("[AutoShots] woke day=" + gm.market.day + " (before=" + beforeDay + ") sleeping=" + gm.IsSleeping);
+                }
+
+                // 7) 창밖 시간대 연출 (아침 → 낮 → 저녁 → 밤)
+                if (gm.market != null && gm.dayNight != null)
+                {
+                    player.transform.position = new Vector3(0.80f, 0.06f, 1.70f);
+                    player.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                    if (player.cam != null) player.cam.localRotation = Quaternion.Euler(2f, 0f, 0f);
+                    Physics.SyncTransforms();
+
+                    float[] prog = { 0.02f, 0.40f, 0.74f, 0.96f };
+                    string[] names = { "play_12_창밖_아침", "play_13_창밖_낮", "play_14_창밖_저녁", "play_15_창밖_밤" };
+                    for (int i = 0; i < prog.Length; i++)
+                    {
+                        gm.market.SetDayProgressForTest(prog[i]);
+                        yield return new WaitForSeconds(1.7f);
+                        Shot(names[i]);
+                        Debug.Log("[AutoShots] phase=" + gm.market.PhaseName + " " + gm.market.ClockText());
+                    }
                 }
 
                 Debug.Log("[AutoShots] done");
@@ -173,6 +222,40 @@ namespace StockHouse
             }
 
             static string Kind(MonitorScreen m) => m == null ? "NULL" : m.kind.ToString();
+
+            /// <summary>연출용 카메라 고정. (canMove=false 이므로 Update 가 시점을 덮어쓰지 않는다)</summary>
+            static void Pose(FirstPersonController p, Vector3 pos, float yaw, float pitch)
+            {
+                p.canMove = false;
+                p.transform.position = pos;
+                p.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                if (p.cam != null) p.cam.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                Physics.SyncTransforms();
+            }
+
+            static void LogScreenView(Camera cam, string tag)
+            {
+                var paths = new[]
+                {
+                    "집/Furniture/Desk/MonitorLeft/Screen",
+                    "집/Furniture/Desk/MonitorMain/Screen",
+                    "집/Furniture/Desk/MonitorRight/Screen",
+                    "집/Furniture/Living/TVScreen"
+                };
+
+                foreach (var path in paths)
+                {
+                    var go = GameObject.Find(path);
+                    if (go == null) { Debug.Log("[AutoShots] view " + tag + " " + path + " MISSING"); continue; }
+                    var vp = cam.WorldToViewportPoint(go.transform.position);
+                    var canvas = go.GetComponentInChildren<Canvas>();
+                    Debug.Log("[AutoShots] view " + tag + " " + go.name +
+                        " at=" + go.transform.position.ToString("F2") +
+                        " vp=" + vp.ToString("F2") +
+                        " onScreen=" + (vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) +
+                        " canvas=" + (canvas != null ? (canvas.enabled + "/" + canvas.isActiveAndEnabled) : "NULL"));
+                }
+            }
 
             static void Shot(string name)
             {

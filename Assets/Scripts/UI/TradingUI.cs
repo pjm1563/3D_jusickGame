@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 namespace StockHouse
@@ -310,7 +310,7 @@ namespace StockHouse
             if (_market == null) return;
 
             if (_dayLabel != null)
-                _dayLabel.text = "DAY " + _market.day + " · " + _market.PhaseName + " · " + _market.ClockText();
+                _dayLabel.text = _market.day + "일차 · " + _market.PhaseName + " · " + _market.ClockText();
 
             int pages = Mathf.Max(1, Mathf.CeilToInt(_market.stocks.Count / (float)PerPage));
             _page = Mathf.Clamp(_page, 0, pages - 1);

@@ -229,9 +229,9 @@ public static class HouseBuilder
         var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
         backdrop.name = "CityBackdrop";
         backdrop.transform.SetParent(_outside, false);
-        backdrop.transform.localPosition = new Vector3(0.8f, 2.6f, hd + 3.2f);
+        backdrop.transform.localPosition = new Vector3(0.8f, 2.40f, hd + 3.2f);
         backdrop.transform.localEulerAngles = new Vector3(0, 180, 0);
-        backdrop.transform.localScale = new Vector3(24f, 12f, 1f);
+        backdrop.transform.localScale = new Vector3(16f, 7f, 1f);
         backdrop.GetComponent<Renderer>().sharedMaterial = BackdropMat();
         Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 
@@ -428,13 +428,16 @@ public static class HouseBuilder
         float sideX = (mainX - mainW * 0.5f) - halfSide * Mathf.Cos(rad);
         float sideZ = mainZ - halfSide * Mathf.Sin(rad);
 
-        var monMain = Monitor(g, "MonitorMain", new Vector3(mainX, mainY, mainZ), new Vector3(mainW, mainH, 0.035f), 0f, mBlack, mScreen);
-        var monLeft = Monitor(g, "MonitorLeft", new Vector3(sideX, sideY, sideZ), new Vector3(sideW, sideH, 0.03f), -sideYaw, mBlack, mScreen);
-        var monRight = Monitor(g, "MonitorRight", new Vector3(mainX * 2f - sideX, sideY, sideZ), new Vector3(sideW, sideH, 0.03f), sideYaw, mBlack, mScreen);
+        var monMain = Monitor(g, "MonitorMain", new Vector3(mainX, mainY, mainZ), new Vector3(mainW, mainH, 0.035f), 0f, mBlack, mOff);
+        var monLeft = Monitor(g, "MonitorLeft", new Vector3(sideX, sideY, sideZ), new Vector3(sideW, sideH, 0.03f), -sideYaw, mBlack, mOff);
+        var monRight = Monitor(g, "MonitorRight", new Vector3(mainX * 2f - sideX, sideY, sideZ), new Vector3(sideW, sideH, 0.03f), sideYaw, mBlack, mOff);
 
         AddMonitorHit(monLeft, MonitorKind.Market, "왼쪽 모니터 · 시세 보드", mOff);
         AddMonitorHit(monMain, MonitorKind.Terminal, "가운데 모니터 · 거래 단말기", mOff);
         AddMonitorHit(monRight, MonitorKind.News, "오른쪽 모니터 · 뉴스/기사", mOff);
+        AttachDisplay(monLeft, MonitorKind.Market);
+        AttachDisplay(monMain, MonitorKind.Terminal);
+        AttachDisplay(monRight, MonitorKind.News);
 
         // 키보드 / 마우스 / 머그 / 서류
         Box(g, "Keyboard", new Vector3(1.02f, 0.79f, 2.40f), new Vector3(0.42f, 0.02f, 0.15f), mBlack);
@@ -479,6 +482,15 @@ public static class HouseBuilder
         ms.label = label;
         var screen = t.Find("Screen");
         ms.screen = screen != null ? screen : t;
+    }
+
+    /// <summary>모니터 유리에 실제 화면(시세/거래/뉴스)을 흐르게 하는 컴포넌트를 붙인다.</summary>
+    static void AttachDisplay(GameObject monitor, MonitorKind kind)
+    {
+        var screen = monitor.transform.Find("Screen");
+        var d = monitor.AddComponent<MonitorDisplay>();
+        d.kind = kind;
+        d.glass = screen != null ? screen : monitor.transform;
     }
 
     static GameObject Monitor(Transform parent, string name, Vector3 pos, Vector3 size, float yaw, Material bezel, Material screen)
@@ -573,7 +585,8 @@ public static class HouseBuilder
 
         // TV (남쪽 벽) + 거치대
         Box(g, "TVFrame", new Vector3(-2.60f, 1.58f, -2.93f), new Vector3(1.74f, 0.99f, 0.06f), mBlack);
-        var screen = Box(g, "TVScreen", new Vector3(-2.60f, 1.58f, -2.88f), new Vector3(1.62f, 0.88f, 0.012f), mScreen);
+        var screen = Box(g, "TVScreen", new Vector3(-2.60f, 1.58f, -2.88f), new Vector3(1.62f, 0.88f, 0.012f), mOff);
+        screen.AddComponent<TVAdScreen>();
         var tvLight = LightAt(g, "TVGlow", new Vector3(-2.60f, 1.45f, -2.35f), new Color(0.4f, 0.62f, 1f), 0.75f, 3.4f);
         tvLight.shadows = LightShadows.None;
 
@@ -855,6 +868,8 @@ public static class HouseBuilder
         gm.market = market;
         gm.hud = hud;
         gm.trading = trading;
+
+        game.AddComponent<SceneryBackground>();
 
         if (Object.FindObjectOfType<EventSystem>() == null)
         {

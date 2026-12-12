@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -89,7 +89,7 @@ namespace StockHouse
                         cat = NewsCat.Weather,
                         title = "기상 특보 — 정전 대비",
                         body = "오늘은 번개 지수 " + today.LightningStars + ". 정전은 하루 최대 1회, " +
-                            today.blackoutPct.ToString("0.#") + "% 확률로만 발생합니다.\n\n" +
+                            today.DailyBlackoutPct.ToString("0") + "% 확률로만 발생합니다.\n\n" +
                             "정전이 나면 거래 단말기가 꺼지고 보유 종목 손익이 즉시 흔들립니다. 현금 비중을 점검하세요.",
                         flash = true,
                         tags = { "속보", today.shortName, "정전" }
@@ -132,32 +132,32 @@ namespace StockHouse
                     w.detail = "구름이 많지만 비는 없겠습니다. 특별한 변수 없는 하루가 될 전망입니다.";
                     break;
                 case Sky.Rain:
-                    w.lightning = 1; w.blackoutPct = 0.8f; w.luck = -1; w.luckText = "주의";
+                    w.lightning = 1; w.blackoutPct = 0.15f; w.luck = -1; w.luckText = "주의";
                     w.shortName = "비"; w.title = "비 · 우울한 수급";
                     w.detail = "종일 비가 내리겠습니다. 습기와 눅눅한 기분 탓에 지출이 늘기 쉬운 날입니다.";
                     break;
                 case Sky.Storm:
-                    w.lightning = 3; w.blackoutPct = 3.0f; w.luck = -2; w.luckText = "불운";
+                    w.lightning = 3; w.blackoutPct = 0.45f; w.luck = -2; w.luckText = "불운";
                     w.shortName = "뇌우"; w.title = "뇌우 · 번개 다수";
                     w.detail = "강한 뇌우가 예보됐습니다. 정전 위험이 가장 높은 날이니 현금을 확보하세요.";
                     break;
                 case Sky.Fog:
-                    w.lightning = 0; w.blackoutPct = 0.4f; w.luck = -1; w.luckText = "혼탁";
+                    w.lightning = 0; w.blackoutPct = 0.10f; w.luck = -1; w.luckText = "혼탁";
                     w.shortName = "안개"; w.title = "안개 · 시야 불량";
                     w.detail = "짙은 안개로 가시거리가 짧습니다. 교통사고·지각 같은 잔손실이 생기기 쉽습니다.";
                     break;
                 case Sky.Snow:
-                    w.lightning = 0; w.blackoutPct = 0.6f; w.luck = -1; w.luckText = "한파";
+                    w.lightning = 0; w.blackoutPct = 0.12f; w.luck = -1; w.luckText = "한파";
                     w.shortName = "폭설"; w.title = "폭설 · 빙판 주의";
                     w.detail = "많은 눈이 예상됩니다. 빙판길 부상과 난방비 지출에 주의하세요.";
                     break;
                 case Sky.Heat:
-                    w.lightning = 1; w.blackoutPct = 1.0f; w.luck = -1; w.luckText = "폭염";
+                    w.lightning = 1; w.blackoutPct = 0.25f; w.luck = -1; w.luckText = "폭염";
                     w.shortName = "폭염"; w.title = "폭염 · 전력 부하";
                     w.detail = "폭염으로 전력 사용이 급증합니다. 냉방비와 설비 고장이 겹칠 수 있습니다.";
                     break;
                 default: // Dust
-                    w.lightning = 0; w.blackoutPct = 0.3f; w.luck = -2; w.luckText = "황사";
+                    w.lightning = 0; w.blackoutPct = 0.08f; w.luck = -2; w.luckText = "황사";
                     w.shortName = "황사"; w.title = "황사 · 건강 주의";
                     w.detail = "황사 농도가 매우 높습니다. 외출을 줄이고 건강 지출에 대비하세요.";
                     break;
@@ -205,12 +205,12 @@ namespace StockHouse
             bool good;
             if (today.luck > 0)
             {
-                if (_rng.NextDouble() > 0.16 + today.luck * 0.06) return;
+                if (_rng.NextDouble() > 0.45 + today.luck * 0.14) return;
                 good = true;
             }
             else if (today.luck < 0)
             {
-                if (_rng.NextDouble() > 0.14 + (-today.luck) * 0.06) return;
+                if (_rng.NextDouble() > 0.38 + (-today.luck) * 0.12) return;
                 good = false;
             }
             else return;
@@ -360,7 +360,7 @@ namespace StockHouse
             blackouts.Add(ev);
             Debug.Log("[Weather] 정전 발생 day=" + ev.day + " " + ev.time + " damage=" + Mathf.RoundToInt(damage));
 
-            if (_feed != null) _feed.PushBlackout(ev, today != null ? today.lightning : 0, today != null ? today.blackoutPct : 0f);
+            if (_feed != null) _feed.PushBlackout(ev, today != null ? today.lightning : 0, today != null ? today.DailyBlackoutPct : 0f);
             OnBlackout?.Invoke(ev);
         }
 
@@ -395,7 +395,7 @@ namespace StockHouse
         {
             if (today == null) return;
             today.lightning = Mathf.Clamp(lightning, 0, 3);
-            today.blackoutPct = lightning <= 0 ? 0f : lightning == 1 ? 1.0f : lightning == 2 ? 2.0f : 3.0f;
+            today.blackoutPct = lightning <= 0 ? 0f : lightning == 1 ? 0.15f : lightning == 2 ? 0.25f : 0.45f;
             today.title = lightning >= 3 ? "뇌우 · 번개 다수" : lightning == 2 ? "비 · 번개" : "흐림 · 약한 소나기";
             today.shortName = lightning >= 3 ? "뇌우" : lightning == 2 ? "비" : "흐림";
             OnWeatherChanged?.Invoke(today);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -84,8 +84,8 @@ namespace StockHouse
             if (w == null) return;
             string body = w.detail + "\n\n" +
                 "오늘의 운세: " + w.luckText + " (" + (w.luck > 0 ? "+" : "") + w.luck + ")\n" +
-                "번개 지수 " + w.LightningStars + " · 게임 시간 10분마다 " +
-                w.blackoutPct.ToString("0.#") + "% 확률로 정전이 발생합니다. (하루 최대 1회)\n" +
+                "번개 지수 " + w.LightningStars + " · 오늘 정전 확률 " +
+                w.DailyBlackoutPct.ToString("0.#") + "% (10분마다 " + w.blackoutPct.ToString("0.##") + "%) · 하루 최대 1회\n" +
                 "정전이 나면 거래 단말기가 꺼지고, 그 순간 보유 종목 손익이 흔들립니다.";
             Push(new NewsPost
             {
@@ -103,7 +103,7 @@ namespace StockHouse
             string body = ev.day + "일차 " + ev.time + ", 번개로 인한 정전이 발생했습니다.\n\n" +
                 ev.summary + "\n\n" +
                 "번개 지수 " + (lightning <= 1 ? "★" : lightning == 2 ? "★★" : "★★★") +
-                " · 다음 10분 판정 확률 " + chance.ToString("0.#") + "%";
+                " · 오늘 정전 확률 " + chance.ToString("0.#") + "% · 오늘은 더 이상 발생하지 않습니다";
             Push(new NewsPost
             {
                 cat = NewsCat.Alert,

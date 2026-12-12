@@ -55,7 +55,7 @@ public static class AutoPlay
             PlayerPrefs.SetInt("autoshot", 1);
             PlayerPrefs.Save();
             SessionState.SetBool(KeyRunning, true);
-            SessionState.SetFloat(KeyStop, (float)EditorApplication.timeSinceStartup + 26f);
+            SessionState.SetFloat(KeyStop, (float)EditorApplication.timeSinceStartup + 38f);
             Debug.Log("[AutoPlay] 플레이 모드 시작");
             EditorApplication.EnterPlaymode();
         }

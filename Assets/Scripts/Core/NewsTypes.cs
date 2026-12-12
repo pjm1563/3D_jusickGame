@@ -85,6 +85,16 @@ namespace StockHouse
                 return "★★★";
             }
         }
+
+        /// <summary>하루(10분 단위 96회 판정) 기준 실제 정전 확률(%).</summary>
+        public float DailyBlackoutPct
+        {
+            get
+            {
+                if (blackoutPct <= 0f) return 0f;
+                return (1f - Mathf.Pow(1f - blackoutPct / 100f, 96f)) * 100f;
+            }
+        }
     }
 
     /// <summary>날씨 운세로 발생하는 횡재/불운 이벤트 1회.</summary>

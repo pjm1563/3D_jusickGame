@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -330,7 +330,7 @@ namespace StockHouse
             if (_refreshTimer <= 0f)
             {
                 _refreshTimer = 0.1f;
-                _day.text = "DAY " + m.day;
+                _day.text = m.day + "일차";
                 _clock.text = m.ClockText() + " · " + m.PhaseName +
                     (m.paused || m.speed <= 0f ? " · 정지" : "");
                 _cash.text = Money(p.cash);
@@ -343,12 +343,12 @@ namespace StockHouse
                 if (_weather != null)
                 {
                     var w = GameManager.I.weather != null ? GameManager.I.weather.today : null;
-                    if (w == null) _weather.text = m.PhaseIcon + " " + m.PhaseName;
+                    if (w == null) _weather.text = m.PhaseName + " · 날씨 정보 없음";
                     else
                     {
-                        _weather.text = m.PhaseIcon + " " + m.PhaseName +
+                        _weather.text = m.PhaseName +
                             "   |   " + w.shortName + " · 번개 " + w.LightningStars +
-                            " · 정전 " + w.blackoutPct.ToString("0.#") + "%" +
+                            " · 정전 " + w.DailyBlackoutPct.ToString("0") + "%" +
                             "   |   운세 " + w.luckText;
                         _weather.color = w.luck > 0 ? UITheme.Up : (w.luck < 0 ? UITheme.Down : UITheme.Gold);
                     }

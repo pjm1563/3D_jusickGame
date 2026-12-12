@@ -205,8 +205,15 @@ namespace StockHouse
         /// <summary>침대에서 자기 → 남은 하루를 즉시 소화하고 다음 날로.</summary>
         public void SkipToNextDay()
         {
+            int startDay = day;
             int guard = 0;
-            while (tickInDay < ticksPerDay && guard++ < 500) DoTick();
+            while (day == startDay && guard++ < ticksPerDay + 5) DoTick();
+        }
+
+        /// <summary>검증용: 하루 진행도를 강제로 옮긴다. (0=06:00 아침, 1=22:00 밤)</summary>
+        public void SetDayProgressForTest(float p)
+        {
+            tickInDay = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(p) * ticksPerDay), 0, ticksPerDay - 1);
         }
 
         float RandomDrift() => (float)(_rng.NextDouble() * 0.55 - 0.25);

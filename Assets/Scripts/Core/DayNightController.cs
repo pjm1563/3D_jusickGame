@@ -38,22 +38,22 @@ namespace StockHouse
                 case DayPhase.Morning:
                     amb = new Color(0.46f, 0.44f, 0.42f);
                     sunC = new Color(1f, 0.86f, 0.66f); sunI = 1.05f;
-                    tintC = new Color(1f, 0.93f, 0.78f); tintA = 0.55f;
+                    tintC = new Color(1f, 0.93f, 0.80f); tintA = 0.16f;
                     break;
                 case DayPhase.Day:
                     amb = new Color(0.55f, 0.57f, 0.61f);
                     sunC = new Color(1f, 0.97f, 0.90f); sunI = 1.30f;
-                    tintC = new Color(0.92f, 0.97f, 1f); tintA = 0.24f;
+                    tintC = new Color(0.92f, 0.97f, 1f); tintA = 0.02f;
                     break;
                 case DayPhase.Evening:
                     amb = new Color(0.30f, 0.24f, 0.26f);
                     sunC = new Color(1f, 0.55f, 0.30f); sunI = 0.72f;
-                    tintC = new Color(1f, 0.50f, 0.26f); tintA = 0.40f;
+                    tintC = new Color(1f, 0.54f, 0.30f); tintA = 0.14f;
                     break;
                 default:
                     amb = new Color(0.085f, 0.10f, 0.155f);
                     sunC = new Color(0.58f, 0.68f, 1f); sunI = 0.22f;
-                    tintC = new Color(0.02f, 0.04f, 0.10f); tintA = 0.10f;
+                    tintC = new Color(0.02f, 0.04f, 0.10f); tintA = 0.03f;
                     break;
             }
 
@@ -85,49 +85,13 @@ namespace StockHouse
 
         void Build()
         {
-            var bd = GameObject.Find("CityBackdrop");
-            if (bd != null)
-            {
-                var t = bd.transform;
-
-                var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                go.name = "WindowTint";
-                var col = go.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-
-                var tt = go.transform;
-                tt.SetParent(t.parent, false);
-                tt.position = t.position + t.forward * 0.06f;   // 창문 쪽으로 살짝
-                tt.rotation = t.rotation;
-                tt.localScale = t.localScale;
-
-                var shader = Shader.Find("Sprites/Default");
-                if (shader != null)
-                {
-                    _tintMat = new Material(shader);
-                    var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-                    tex.SetPixel(0, 0, Color.white);
-                    tex.Apply();
-                    _tintMat.mainTexture = tex;
-                    _tint = go.GetComponent<Renderer>();
-                    if (_tint != null)
-                    {
-                        _tint.sharedMaterial = _tintMat;
-                        _tint.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                        _tint.receiveShadows = false;
-                    }
-                }
-                else
-                {
-                    Destroy(go);
-                }
-            }
-
+            // 창밖 배경은 SceneryBackground 가 날씨+시간대 텍스처로 직접 교체하므로
+            // 색판(WindowTint)은 만들지 않는다. (겹치면 배경이 흐려진다)
             var sunGo = GameObject.Find("MoonLight");
             if (sunGo != null) _sun = sunGo.GetComponent<Light>();
 
-            _built = _sun != null || _tint != null;
-            if (_built) Debug.Log("[DayNight] built sun=" + (_sun != null) + " tint=" + (_tint != null));
+            _built = _sun != null;
+            if (_built) Debug.Log("[DayNight] built sun=" + (_sun != null));
         }
     }
 }

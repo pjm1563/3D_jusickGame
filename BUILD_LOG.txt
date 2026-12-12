@@ -1,8 +1,8 @@
-== HouseBuilder 2026-12-12 오전 10:44:57 ==
+== HouseBuilder 2026-12-12 오전 11:32:12 ==
 scene saved: True -> Assets/Scenes/HouseScene.unity
-objects: 204
-  OUT   Outside/CityBackdrop  x[-11.20,12.80] z[6.20,6.20] y[-3.40,8.60]
-audit: renderers=173 outside=1 floating=0 spawnBlocked=0
+objects: 251
+  OUT   Outside/CityBackdrop  x[-7.20,8.80] z[6.20,6.20] y[-1.10,5.90]
+audit: renderers=218 outside=1 floating=0 spawnBlocked=0
   MON MonitorMain   yaw=   0.0  innerZ= 2.710  outerZ= 2.710  shape=V  faceDot=1.00
   MON MonitorLeft   yaw= -20.0  innerZ= 2.710  outerZ= 2.518  shape=U  faceDot=0.98
   MON MonitorRight  yaw=  20.0  innerZ= 2.710  outerZ= 2.518  shape=U  faceDot=0.98
