@@ -1,22 +1,20 @@
 # 3D_jusickGame
-MIT License
+CC BY-NC-SA 4.0 License
 
-Copyright (c) 2026 jin
+Copyright (c) 2026 jin. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This project (including original source code, game assets, graphics, audio, and documentation created by jin) is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You are free to:
+- Share: copy and redistribute the material in any medium or format
+- Adapt: remix, transform, and build upon the material
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Under the following terms:
+- Attribution (BY): You must give appropriate credit to "jin", provide a link to the license, and indicate if changes were made.
+- NonCommercial (NC): You may not use the material for commercial purposes (including paid sales, in-app purchases, ad revenue, or paid services).
+- ShareAlike (SA): If you remix, transform, or build upon the material, you must distribute your contributions under the same license (CC BY-NC-SA 4.0) with the source code publicly available.
+
+Third-Party Assets:
+Any third-party libraries, plugins, or Unity Asset Store assets included or referenced in this repository remain the property of their respective copyright holders and are governed by their own licenses.
+
+Full license text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
