@@ -90,7 +90,6 @@ namespace StockHouse
         void Update()
         {
             if (!IsOpen) return;
-            if (Input.GetKeyDown(KeyCode.Escape) && GameManager.I != null) GameManager.I.CloseAll();
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Buy();
         }
 

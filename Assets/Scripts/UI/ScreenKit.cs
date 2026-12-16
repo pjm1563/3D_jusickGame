@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 namespace StockHouse
@@ -24,6 +24,7 @@ namespace StockHouse
 
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
+            canvas.overrideSorting = true;
             canvas.sortingOrder = SORT_ORDER;
             canvas.pixelPerfect = false;
 
@@ -99,11 +100,18 @@ namespace StockHouse
 
         public static string Won(float v)
         {
-            return "₩" + Mathf.RoundToInt(v).ToString("N0");
+            float a = Mathf.Abs(v);
+            string s = a >= 100000000f ? (a / 100000000f).ToString("0.##") + "억"
+                : a >= 10000f ? Mathf.RoundToInt(a).ToString("N0")
+                : Mathf.RoundToInt(a).ToString("N0");
+            return (v < 0 ? "-₩" : "₩") + s;
         }
 
         public static string Price(float v)
         {
+            float a = Mathf.Abs(v);
+            if (a >= 100000000f) return (v < 0 ? "-" : "") + (a / 100000000f).ToString("0.##") + "억";
+            if (a >= 1000000f) return (v < 0 ? "-" : "") + (a / 10000f).ToString("0.#") + "만";
             return Mathf.RoundToInt(v).ToString("N0");
         }
 

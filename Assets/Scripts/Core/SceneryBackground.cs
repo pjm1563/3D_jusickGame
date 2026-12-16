@@ -230,6 +230,10 @@ namespace StockHouse
             var s = new Vector3(Width, h, 1f);
             var p = new Vector3(0.8f, Bottom + h * 0.5f, 6.2f);
 
+            // 카메라는 방 안(z<3)에서 +Z 방향(창문)을 본다.
+            // 쿼드의 앞면(+Z normal)이 카메라를 향하려면 Y축 180도 회전이 필요.
+            var faceRoom = Quaternion.Euler(0f, 180f, 0f);
+            _backdrop.localRotation = faceRoom;
             _backdrop.localScale = s;
             _backdrop.localPosition = p;
 
@@ -237,7 +241,7 @@ namespace StockHouse
             {
                 _fade.transform.localScale = s;
                 _fade.transform.localPosition = new Vector3(p.x, p.y, p.z - 0.03f);
-                _fade.transform.localRotation = _backdrop.localRotation;
+                _fade.transform.localRotation = faceRoom;
             }
         }
 

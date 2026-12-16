@@ -127,37 +127,37 @@ namespace StockHouse
                     w.detail = "구름이 적고 바람도 약합니다. 기분 좋은 하루, 예상치 못한 횡재가 있을지도 모릅니다.";
                     break;
                 case Sky.Cloudy:
-                    w.lightning = 0; w.blackoutPct = 0f; w.luck = 0; w.luckText = "평범";
+                    w.lightning = 0; w.blackoutPct = 0.02f; w.luck = 0; w.luckText = "평범";
                     w.shortName = "흐림"; w.title = "흐림 · 무난한 하루";
                     w.detail = "구름이 많지만 비는 없겠습니다. 특별한 변수 없는 하루가 될 전망입니다.";
                     break;
                 case Sky.Rain:
-                    w.lightning = 1; w.blackoutPct = 0.15f; w.luck = -1; w.luckText = "주의";
-                    w.shortName = "비"; w.title = "비 · 우울한 수급";
-                    w.detail = "종일 비가 내리겠습니다. 습기와 눅눅한 기분 탓에 지출이 늘기 쉬운 날입니다.";
+                    w.lightning = 1; w.blackoutPct = 0.22f; w.luck = -1; w.luckText = "주의";
+                    w.shortName = "비"; w.title = "비 · 우울한 수급(하락 주의)";
+                    w.detail = "종일 비가 내리겠습니다. 투자 심리가 위축되어 시장이 하락세를 보이기 쉽습니다.";
                     break;
                 case Sky.Storm:
-                    w.lightning = 3; w.blackoutPct = 0.45f; w.luck = -2; w.luckText = "불운";
-                    w.shortName = "뇌우"; w.title = "뇌우 · 번개 다수";
-                    w.detail = "강한 뇌우가 예보됐습니다. 정전 위험이 가장 높은 날이니 현금을 확보하세요.";
+                    w.lightning = 3; w.blackoutPct = 0.55f; w.luck = -2; w.luckText = "불운";
+                    w.shortName = "뇌우"; w.title = "뇌우 · 번개 다수(급락 경보)";
+                    w.detail = "강한 뇌우가 예보됐습니다. 정전 위험이 높고 시장도 크게 흔들릴 수 있습니다. 현금을 확보하세요.";
                     break;
                 case Sky.Fog:
-                    w.lightning = 0; w.blackoutPct = 0.10f; w.luck = -1; w.luckText = "혼탁";
+                    w.lightning = 0; w.blackoutPct = 0.03f; w.luck = -1; w.luckText = "혼탁";
                     w.shortName = "안개"; w.title = "안개 · 시야 불량";
                     w.detail = "짙은 안개로 가시거리가 짧습니다. 교통사고·지각 같은 잔손실이 생기기 쉽습니다.";
                     break;
                 case Sky.Snow:
-                    w.lightning = 0; w.blackoutPct = 0.12f; w.luck = -1; w.luckText = "한파";
+                    w.lightning = 0; w.blackoutPct = 0.06f; w.luck = -1; w.luckText = "한파";
                     w.shortName = "폭설"; w.title = "폭설 · 빙판 주의";
                     w.detail = "많은 눈이 예상됩니다. 빙판길 부상과 난방비 지출에 주의하세요.";
                     break;
                 case Sky.Heat:
-                    w.lightning = 1; w.blackoutPct = 0.25f; w.luck = -1; w.luckText = "폭염";
+                    w.lightning = 1; w.blackoutPct = 0.10f; w.luck = -1; w.luckText = "폭염";
                     w.shortName = "폭염"; w.title = "폭염 · 전력 부하";
                     w.detail = "폭염으로 전력 사용이 급증합니다. 냉방비와 설비 고장이 겹칠 수 있습니다.";
                     break;
                 default: // Dust
-                    w.lightning = 0; w.blackoutPct = 0.08f; w.luck = -2; w.luckText = "황사";
+                    w.lightning = 0; w.blackoutPct = 0.04f; w.luck = -2; w.luckText = "황사";
                     w.shortName = "황사"; w.title = "황사 · 건강 주의";
                     w.detail = "황사 농도가 매우 높습니다. 외출을 줄이고 건강 지출에 대비하세요.";
                     break;

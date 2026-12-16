@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -165,6 +165,19 @@ namespace StockHouse
             tickInDay++;
             _totalTicks++;
 
+            // 날씨/밸런스: 비는 하락 압력, 뇌우는 2배 더 하락. 장기 우상향(수면 후 누적 상승) 완화.
+            float weatherBias = 0f;
+            var gm = GameManager.I;
+            if (gm != null && gm.weather != null && gm.weather.today != null)
+            {
+                switch (gm.weather.today.sky)
+                {
+                    case Sky.Rain: weatherBias = -0.0012f; break;   // 비: 하락세
+                    case Sky.Storm: weatherBias = -0.0024f; break;  // 뇌우: 비의 2배 하락
+                    case Sky.Clear: weatherBias = 0.00015f; break;
+                }
+            }
+
             float sigma = 1f / Mathf.Sqrt(Mathf.Max(1, ticksPerDay));
             for (int i = 0; i < stocks.Count; i++)
             {
@@ -172,7 +185,14 @@ namespace StockHouse
                 if (s.eventTicks > 0) s.eventTicks--;
 
                 float eventPart = s.eventTicks > 0 ? s.eventDrift : 0f;
-                float step = (s.drift + eventPart) / ticksPerDay + s.volatility * sigma * Gaussian();
+                // 평균회귀(너무 오래 오르기만 하는 것 방지) + 약한 음의 기초 드리프트
+                float anchor = Mathf.Max(100f, s.prevClose);
+                float reversion = Mathf.Clamp((anchor - s.price) / anchor, -0.06f, 0.06f) * 0.35f;
+                float baseBias = -0.02f / ticksPerDay; // 하루 기준 약한 하락 편향
+
+                float step = (s.drift + eventPart + weatherBias + reversion) / ticksPerDay + baseBias
+                    + s.volatility * sigma * Gaussian();
+                step = Mathf.Clamp(step, -0.045f, 0.045f); // 한 틱 급등락 제한
                 s.price = Mathf.Max(100f, s.price * (1f + step));
                 if (s.price > s.high) s.high = s.price;
                 if (s.price < s.low) s.low = s.price;
@@ -216,7 +236,7 @@ namespace StockHouse
             tickInDay = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(p) * ticksPerDay), 0, ticksPerDay - 1);
         }
 
-        float RandomDrift() => (float)(_rng.NextDouble() * 0.55 - 0.25);
+        float RandomDrift() => (float)(_rng.NextDouble() * 0.34 - 0.20); // 음의 편향으로 장기 인플레 완화
 
         float Gaussian()
         {

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace StockHouse
 {
@@ -32,6 +32,14 @@ namespace StockHouse
         void Awake()
         {
             I = this;
+            // 보안 가드(난독화/치트 방지 런타임 훅) 부착
+            if (FindObjectOfType<AntiCheatGuard>() == null)
+            {
+                var guard = new GameObject("~AntiCheatGuard");
+                DontDestroyOnLoad(guard);
+                guard.AddComponent<AntiCheatGuard>();
+            }
+
             if (market == null) market = GetComponent<MarketSimulator>();
             if (market == null) market = gameObject.AddComponent<MarketSimulator>();
 
@@ -53,6 +61,10 @@ namespace StockHouse
             if (dayNight == null) dayNight = gameObject.AddComponent<DayNightController>();
 
             player = FindObjectOfType<FirstPersonController>();
+
+            // ESC 일시정지 메뉴(씬에 없어도 동작)
+            if (FindObjectOfType<PauseManager>() == null)
+                gameObject.AddComponent<PauseManager>();
         }
 
         void Start()
@@ -85,10 +97,7 @@ namespace StockHouse
                 if (IsUIOpen) CloseAll();
                 else OpenTrading(null);
             }
-            else if (Input.GetKeyDown(KeyCode.Escape) && IsUIOpen)
-            {
-                CloseAll();
-            }
+            // ESC는 PauseManager가 단독 처리(창 닫기/일시정지 메뉴) - 중복 처리 시 화면 잠김 버그 발생
         }
 
         public void SetHUD(HUDController h) { hud = h; }

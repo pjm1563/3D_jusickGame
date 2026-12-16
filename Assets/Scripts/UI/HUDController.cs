@@ -364,8 +364,12 @@ namespace StockHouse
 
         public static string Money(float v)
         {
-            if (Mathf.Abs(v) >= 100_000_000f) return string.Format("₩ {0:0.00}억", v / 100_000_000f);
-            return "₩ " + Mathf.RoundToInt(v).ToString("N0");
+            float a = Mathf.Abs(v);
+            string sign = v < 0 ? "-" : "";
+            if (a >= 1_0000_0000_0000f) return sign + string.Format("₩ {0:0.##}조", a / 1_0000_0000_0000f);
+            if (a >= 100_000_000f) return sign + string.Format("₩ {0:0.##}억", a / 100_000_000f);
+            if (a >= 10_000f) return sign + "₩ " + (a / 10000f).ToString("0.#") + "만";
+            return sign + "₩ " + Mathf.RoundToInt(a).ToString("N0");
         }
 
         public void SetPrompt(string label)

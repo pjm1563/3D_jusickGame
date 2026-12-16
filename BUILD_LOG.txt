@@ -1,4 +1,4 @@
-== HouseBuilder 2026-12-12 오전 11:32:12 ==
+== HouseBuilder 2026-12-15 오후 4:48:02 ==
 scene saved: True -> Assets/Scenes/HouseScene.unity
 objects: 251
   OUT   Outside/CityBackdrop  x[-7.20,8.80] z[6.20,6.20] y[-1.10,5.90]

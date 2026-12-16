@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -93,8 +93,8 @@ namespace StockHouse
             }
 
             _canvas = ScreenKit.WorldCanvas(glass,
-                new Vector3(0f, 0f, -0.64f),
-                Quaternion.Euler(0f, 0f, 0f), W, H, out var root);
+                new Vector3(0f, 0f, -0.78f),
+                Quaternion.Euler(0f, 180f, 0f), W, H, out var root);
 
             ScreenKit.Bar(root, 0f, 0f, W, H, Bg);
             ScreenKit.Bar(root, 0f, 0f, W, 20f, Panel);
