@@ -22,6 +22,24 @@ namespace StockHouse
         MarketSimulator _market;
         NewsFeed _feed;
 
+        // 생활 스트립(배고픔/PC/거주지/청구서)
+        Image _hungerFill;
+        RectTransform _hungerFillRt;
+        Text _lifeHunger, _lifePc, _lifeStage, _lifeBill;
+
+        // 배너(청구서 도착/연체/이사/납부 완료 등)
+        GameObject _bannerRoot;
+        CanvasGroup _bannerGroup;
+        Text _bannerTitle, _bannerSub;
+        float _bannerTimer;
+
+        // 페이드 연출(기절/병원)
+        GameObject _fadeRoot;
+        CanvasGroup _fadeGroup;
+        Text _fadeTitle, _fadeSub;
+        Coroutine _fadeRoutine;
+        bool _wasPowered = true;
+
         void Awake()
         {
             Build();
@@ -33,7 +51,11 @@ namespace StockHouse
             if (_market != null)
             {
                 _market.OnNews += HandleNews;
-                _market.OnDayStart += d => PushNews(d + "일차 장 시작 · 시장이 열렸다.");
+                _market.OnDayStart += d =>
+                {
+                    var gm0 = GameManager.I;
+                    if (gm0 == null || gm0.Powered) PushNews(d + "일차 장 시작 · 시장이 열렸다.");
+                };
             }
 
             var gm = GameManager.I;
@@ -45,7 +67,7 @@ namespace StockHouse
                     PushNews(_feed.posts[i].title, _feed.posts[i].CatColor);
             }
 
-            PushNews("오른쪽 모니터에서 뉴스·기사를 확인하고, 가운데 모니터로 거래하자.");
+            PushNews("가운데 모니터로 거래하고, F 키 스마트폰으로 배달·청구서·도박·강화를 관리하자.");
 
             if (GameManager.I != null) GameManager.I.SetHUD(this);
         }
@@ -102,6 +124,9 @@ namespace StockHouse
             wImg.raycastTarget = false;
             _weather = UITheme.Label(UITheme.Fill(wc, "t", 10f), "", 12, UITheme.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
 
+            // 생활 스트립: 배고픔 · PC 전원 · 거주지 · 청구서
+            BuildLifeStrip();
+
             // 좌하단: 뉴스
             var news = RightBottom(_root, "News", 20f, 20f, 560f, 118f);
             news.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
@@ -147,10 +172,145 @@ namespace StockHouse
             help.anchorMin = help.anchorMax = new Vector2(1f, 0f);
             help.pivot = new Vector2(1f, 0f);
             help.anchoredPosition = new Vector2(-20f, 20f);
-            //UITheme.Label(UITheme.Fill(help, "helpText"), "WASD 이동 · E 상호작용 · 왼쪽 시세 / 오른쪽 뉴스 · TAB 거래 · ESC 닫기", 12, UITheme.Dim, TextAnchor.MiddleRight);
-            UITheme.Label(UITheme.Fill(help, "helpText"), "WASD 이동 · E 상호작용 · 왼쪽 시세 / 오른쪽 뉴스 · TAB 거래 / ESC 게임종료(임시)", 12, UITheme.Dim, TextAnchor.MiddleRight);
+            help.sizeDelta = new Vector2(1020f, 24f);
+            UITheme.Label(UITheme.Fill(help, "helpText"),
+                "WASD 이동 · E 상호작용 · 모니터 3대 / 보조 모니터 · TAB 거래 · F 스마트폰 · ESC 닫기/일시정지", 12, UITheme.Dim, TextAnchor.MiddleRight);
             BuildBlackout();
             BuildSleep();
+            BuildBanner();
+            BuildFade();
+        }
+
+        void BuildLifeStrip()
+        {
+            // 폭 708: 스마트폰 패널(x=740부터)과 겹치지 않게 줄인다.
+            var strip = UITheme.Rect(_root, "LifeStrip", 20f, 130f, 708f, 34f);
+            var img = strip.gameObject.AddComponent<Image>();
+            var sp = UITheme.Pic("panels/panel_inset", 6f);
+            if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; }
+            img.color = new Color(1f, 1f, 1f, 0.94f);
+            img.raycastTarget = false;
+
+            _lifeHunger = UITheme.Label(UITheme.Rect(strip, "hungerCap", 10f, 0f, 102f, 34f), "배고픔 100%", 13, UITheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            var barBg = UITheme.Rect(strip, "hungerBg", 112f, 11f, 80f, 12f);
+            var bgImg = barBg.gameObject.AddComponent<Image>();
+            bgImg.color = new Color(0f, 0f, 0f, 0.55f);
+            bgImg.raycastTarget = false;
+
+            var fillRt = UITheme.Rect(strip, "hungerFill", 112f, 11f, 80f, 12f);
+            _hungerFill = fillRt.gameObject.AddComponent<Image>();
+            _hungerFill.color = UITheme.Up;
+            _hungerFill.raycastTarget = false;
+            _hungerFillRt = fillRt;
+
+            _lifePc = UITheme.Label(UITheme.Rect(strip, "pc", 200f, 0f, 100f, 34f), "PC 켜짐", 12, UITheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _lifeStage = UITheme.Label(UITheme.Rect(strip, "stage", 302f, 0f, 214f, 34f), "", 12, UITheme.Ink, TextAnchor.MiddleLeft);
+            _lifeBill = UITheme.Label(UITheme.Rect(strip, "bill", 516f, 0f, 184f, 34f), "", 12, UITheme.Gold, TextAnchor.MiddleRight, FontStyle.Bold);
+        }
+
+        void BuildBanner()
+        {
+            var rt = UITheme.Rect(_root, "Banner", 0f, 176f, 780f, 74f);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -176f);
+            var img = rt.gameObject.AddComponent<Image>();
+            var sp = UITheme.Pic("panels/panel_dark", 6f);
+            if (sp != null) { img.sprite = sp; img.type = Image.Type.Sliced; }
+            img.color = new Color(0.92f, 0.95f, 1f, 0.98f);
+            img.raycastTarget = false;
+            _bannerGroup = rt.gameObject.AddComponent<CanvasGroup>();
+            _bannerGroup.alpha = 0f;
+            _bannerGroup.blocksRaycasts = false;
+            _bannerGroup.interactable = false;
+            _bannerTitle = UITheme.Label(UITheme.Rect(rt, "bt", 18f, 8f, 744f, 30f), "", 22, UITheme.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _bannerSub = UITheme.Label(UITheme.Rect(rt, "bs", 18f, 40f, 744f, 24f), "", 14, UITheme.Hex("#DCE6F2"), TextAnchor.MiddleCenter);
+            _bannerRoot = rt.gameObject;
+            _bannerRoot.SetActive(false);
+        }
+
+        void BuildFade()
+        {
+            var dark = UITheme.Fill(_root, "FadeOverlay");
+            var img = dark.gameObject.AddComponent<Image>();
+            img.color = new Color(0.02f, 0.01f, 0.03f, 1f);
+            img.raycastTarget = true;
+            _fadeRoot = dark.gameObject;
+            _fadeGroup = dark.gameObject.AddComponent<CanvasGroup>();
+            _fadeGroup.alpha = 0f;
+            _fadeGroup.blocksRaycasts = false;
+
+            var t1 = UITheme.Rect(dark, "fadeTitle", 0f, 0f, 1400f, 80f);
+            t1.anchorMin = t1.anchorMax = new Vector2(0.5f, 0.5f);
+            t1.pivot = new Vector2(0.5f, 0.5f);
+            t1.anchoredPosition = new Vector2(0f, 30f);
+            _fadeTitle = UITheme.Label(t1, "", 46, UITheme.Down, TextAnchor.MiddleCenter, FontStyle.Bold);
+
+            var t2 = UITheme.Rect(dark, "fadeSub", 0f, 0f, 1400f, 50f);
+            t2.anchorMin = t2.anchorMax = new Vector2(0.5f, 0.5f);
+            t2.pivot = new Vector2(0.5f, 0.5f);
+            t2.anchoredPosition = new Vector2(0f, -40f);
+            _fadeSub = UITheme.Label(t2, "", 18, UITheme.Hex("#DCE6F2"), TextAnchor.MiddleCenter);
+
+            _fadeRoot.SetActive(false);
+        }
+
+        /// <summary>화면을 어둡게 덮고(기절/병원) 연출 뒤 다시 밝힌다.</summary>
+        public void PlayFadeTransition(string title, string sub, string afterText, System.Action during,
+            System.Action onComplete)
+        {
+            if (_fadeRoutine != null) return;
+            _fadeRoutine = StartCoroutine(FadeRoutine(title, sub, afterText, during, onComplete));
+        }
+
+        IEnumerator FadeRoutine(string title, string sub, string afterText, System.Action during, System.Action onComplete)
+        {
+            _fadeRoot.SetActive(true);
+            _fadeGroup.blocksRaycasts = true;
+            _fadeGroup.alpha = 0f;
+            _fadeTitle.text = title ?? "";
+            _fadeSub.text = sub ?? "";
+
+            float t = 0f;
+            while (t < 1f)
+            {
+                t += Time.unscaledDeltaTime / 0.55f;
+                _fadeGroup.alpha = Mathf.Clamp01(t);
+                yield return null;
+            }
+            _fadeGroup.alpha = 1f;
+
+            if (during != null) during();
+            _fadeTitle.text = "병원에 다녀왔다";
+            _fadeSub.text = afterText ?? "";
+            yield return new WaitForSecondsRealtime(1.7f);
+
+            float f = 1f;
+            while (f > 0f)
+            {
+                f -= Time.unscaledDeltaTime / 0.75f;
+                _fadeGroup.alpha = Mathf.Clamp01(f);
+                yield return null;
+            }
+
+            _fadeRoot.SetActive(false);
+            _fadeGroup.blocksRaycasts = false;
+            _fadeRoutine = null;
+            if (onComplete != null) onComplete();
+        }
+
+        public void ShowBanner(string title, string sub, float duration = 6f)
+        {
+            if (_bannerRoot == null) return;
+            _bannerTitle.text = title ?? "";
+            _bannerSub.text = sub ?? "";
+            _bannerTimer = Mathf.Max(1.5f, duration);
+            _bannerRoot.SetActive(true);
+            _bannerGroup.alpha = 1f;
+            // 연체/게임오버 경고는 붉게
+            bool warn = (title != null && title.Contains("연체")) || (sub != null && sub.Contains("게임 오버"));
+            _bannerTitle.color = warn ? UITheme.Down : UITheme.Gold;
         }
 
         void BuildSleep()
@@ -353,12 +513,95 @@ namespace StockHouse
                         _weather.color = w.luck > 0 ? UITheme.Up : (w.luck < 0 ? UITheme.Down : UITheme.Gold);
                     }
                 }
+
+                RefreshLifeStrip(GameManager.I, m, assets);
+            }
+
+            // PC 전원(또는 정전) 상태 전환 시 뉴스 알림 표시 갱신
+            var gmp = GameManager.I;
+            if (gmp != null && _news1 != null)
+            {
+                bool powered = gmp.Powered;
+                if (_wasPowered && !powered)
+                {
+                    _newsLines.Clear();
+                    _news1.text = gmp.PcOn ? "정전으로 뉴스 수신이 중단되었습니다." : "PC가 꺼져 뉴스 알림이 중지되었습니다.";
+                    _news1.color = UITheme.Dim;
+                    _news2.text = "";
+                    _news3.text = "";
+                }
+                else if (!_wasPowered && powered)
+                {
+                    PushNews("PC 전원 켜짐 · 모니터와 뉴스 알림이 다시 작동합니다.", UITheme.Up);
+                }
+                _wasPowered = powered;
             }
 
             if (_toastTimer > 0f)
             {
                 _toastTimer -= Time.unscaledDeltaTime;
                 _toastGroup.alpha = Mathf.Clamp01(_toastTimer * 1.5f);
+            }
+
+            // 모달(강화 전화/게임오버/기절) 또는 UI(스마트폰/거래창/모니터)가 열려 있는 동안에는
+            // 배너를 숨기고 타이머를 멈춘다 (모달·휴대폰 화면과 겹침 방지)
+            bool modal = gmp != null && (gmp.IsModalOpen || gmp.IsUIOpen || gmp.IsGameOver || (gmp.life != null && gmp.life.IsFainting));
+            if (_bannerTimer > 0f && _bannerGroup != null)
+            {
+                if (modal)
+                {
+                    _bannerGroup.alpha = 0f;
+                }
+                else
+                {
+                    _bannerTimer -= Time.unscaledDeltaTime;
+                    _bannerGroup.alpha = Mathf.Clamp01(_bannerTimer / 0.6f);
+                    if (_bannerTimer <= 0f && _bannerRoot != null) _bannerRoot.SetActive(false);
+                }
+            }
+        }
+
+        void RefreshLifeStrip(GameManager gm, MarketSimulator m, float assets)
+        {
+            if (gm == null || gm.life == null) return;
+            var life = gm.life;
+
+            float h = Mathf.Clamp01(life.hunger / LifeSystem.HungerMax);
+            if (_hungerFillRt != null) _hungerFillRt.sizeDelta = new Vector2(Mathf.Max(0f, 80f * h), 12f);
+            if (_hungerFill != null) _hungerFill.color = h > 0.5f ? UITheme.Up : (h > 0.25f ? UITheme.Gold : UITheme.Down);
+            _lifeHunger.text = "배고픔 " + Mathf.RoundToInt(life.hunger) + "%";
+            _lifeHunger.color = h > 0.25f ? UITheme.Ink : UITheme.Down;
+
+            _lifePc.text = life.PcOn ? "PC 켜짐" : "PC 꺼짐";
+            _lifePc.color = life.PcOn ? UITheme.Ink : UITheme.Gold;
+
+            _lifeStage.text = "Lv." + (life.StageIndex + 1) + " " + life.StageName;
+            _lifeStage.color = UITheme.Ink;
+
+            var bill = life.UnpaidBill;
+            if (bill != null)
+            {
+                int ratePct = Mathf.RoundToInt((bill.penaltyRate > 0f ? bill.penaltyRate : life.LateRate) * 100f);
+                if (bill.collectorVisited)
+                {
+                    _lifeBill.text = "체납! 연체료 " + ratePct + "% · 오늘 마감";
+                    _lifeBill.color = UITheme.Down;
+                }
+                else if (m.day >= bill.dueDay)
+                {
+                    _lifeBill.text = "기한일! 오늘 마감 (연체 " + ratePct + "%)";
+                    _lifeBill.color = UITheme.Down;
+                }
+                else
+                {
+                    _lifeBill.text = "청구서 D-" + Mathf.Max(0, bill.dueDay - m.day + 1);
+                    _lifeBill.color = UITheme.Gold;
+                }
+            }
+            else
+            {
+                _lifeBill.text = "다음 청구 D-" + Mathf.Max(0, life.NextBillDay - m.day);
+                _lifeBill.color = UITheme.Dim;
             }
         }
 
@@ -390,12 +633,16 @@ namespace StockHouse
 
         void HandleNews(NewsItem n)
         {
+            var gm = GameManager.I;
+            if (gm != null && !gm.Powered) return; // PC 꺼짐/정전 중에는 뉴스 알림이 오지 않는다
             PushNews(n.headline, n.tone);
         }
 
         void HandlePost(NewsPost p)
         {
             if (p == null) return;
+            var gm = GameManager.I;
+            if (gm != null && !gm.Powered) return; // PC 꺼짐/정전 중에는 뉴스 알림이 오지 않는다
             PushNews((p.flash ? "[속보] " : "") + p.title, p.CatColor);
         }
 

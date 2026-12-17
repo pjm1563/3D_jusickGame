@@ -14,20 +14,22 @@ namespace StockHouse
         public readonly Dictionary<string, int> qty = new Dictionary<string, int>();
         public readonly Dictionary<string, float> avgCost = new Dictionary<string, float>();
         public int tradeCount;
+        /// <summary>수수료 배율(강화 '수수료 우대 카드'로 1 미만이 된다).</summary>
+        public float feeMult = 1f;
 
         public event Action OnChanged;
 
         public int Qty(string code) => qty.TryGetValue(code, out var q) ? q : 0;
         public float Avg(string code) => avgCost.TryGetValue(code, out var a) ? a : 0f;
 
-        public float BuyCost(Stock s, int n) => n <= 0 ? 0f : s.price * n * (1f + FeeRate);
+        public float BuyCost(Stock s, int n) => n <= 0 ? 0f : s.price * n * (1f + FeeRate * feeMult);
 
-        public float SellProceeds(Stock s, int n) => n <= 0 ? 0f : s.price * n * (1f - FeeRate - TaxRate);
+        public float SellProceeds(Stock s, int n) => n <= 0 ? 0f : s.price * n * (1f - FeeRate * feeMult - TaxRate);
 
         public int MaxBuyable(Stock s)
         {
             if (s == null || s.price <= 0.01f) return 0;
-            return Mathf.FloorToInt(cash / (s.price * (1f + FeeRate)));
+            return Mathf.FloorToInt(cash / (s.price * (1f + FeeRate * feeMult)));
         }
 
         public bool Buy(Stock s, int n)

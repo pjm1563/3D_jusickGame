@@ -25,7 +25,8 @@ namespace StockHouse
         {
             var gm = GameManager.I;
 
-            if (gm != null && (gm.IsUIOpen || gm.IsSleeping))
+            if (gm != null && (gm.IsUIOpen || gm.IsSleeping || gm.IsModalOpen || gm.IsGameOver ||
+                PauseManager.IsPaused || (gm.life != null && gm.life.IsFainting)))
             {
                 SetCurrent(null);
                 return;

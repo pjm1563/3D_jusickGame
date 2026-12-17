@@ -21,6 +21,9 @@ namespace StockHouse
         public float volatility;     // 하루 변동성(표준편차 비율)
         public float drift;          // 하루 추세
 
+        public float fair;           // 공정가치(평균회귀 기준)
+        public float trend;          // 종목별 일간 추세(-1.2% ~ +1.6%)
+
         public float eventDrift;     // 뉴스로 인한 추가 추세
         public int eventTicks;
 

@@ -68,7 +68,7 @@ namespace StockHouse
 
             if (_canvas != null)
             {
-                bool power = !gm.IsBlackout;
+                bool power = gm.Powered; // PC 전원이 꺼져 있거나 정전이면 모니터도 꺼진다
                 if (_canvas.enabled != power) _canvas.enabled = power;
                 if (!power) return;
             }
@@ -92,9 +92,11 @@ namespace StockHouse
                 glass = t != null ? t : transform;
             }
 
+            // 화면은 로컬 -z(플레이어/방 안쪽)를 향한다. WorldCanvas 의 UI는 캔버스 로컬 -z 쪽에서
+            // 읽히므로, 회전 없이(identity) 부착해야 거래 단말기 글자가 좌우 반전되지 않는다.
             _canvas = ScreenKit.WorldCanvas(glass,
                 new Vector3(0f, 0f, -0.78f),
-                Quaternion.Euler(0f, 180f, 0f), W, H, out var root);
+                Quaternion.identity, W, H, out var root);
 
             ScreenKit.Bar(root, 0f, 0f, W, H, Bg);
             ScreenKit.Bar(root, 0f, 0f, W, 20f, Panel);

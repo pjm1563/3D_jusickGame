@@ -27,7 +27,7 @@ namespace StockHouse
         Text _pageLabel;
         Button _prevBtn, _nextBtn;
 
-        Text _dayLabel, _hName, _hCode, _hPrice, _hChg, _qtyText, _orderValue,
+        Text _sub, _dayLabel, _hName, _hCode, _hPrice, _hChg, _qtyText, _orderValue,
              _holdInfo, _msg, _cash, _assets, _return, _holdSummary;
         Image _hLogo;
         ChartWidget _chart;
@@ -119,12 +119,14 @@ namespace StockHouse
             // 헤더
             UITheme.Label(UITheme.Rect(_panel.transform, "title", 24f, 8f, 460f, 26f),
                 "모의투자 단말기", 20, UITheme.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UITheme.Label(UITheme.Rect(_panel.transform, "sub", 24f, 34f, 460f, 18f),
+            _sub = UITheme.Label(UITheme.Rect(_panel.transform, "sub", 24f, 34f, 520f, 18f),
                 "가상 시장 · 수수료 0.15% · 매도 거래세 0.18%", 12, UITheme.Dim);
 
             _dayLabel = UITheme.Label(UITheme.Rect(_panel.transform, "day", 760f, 20f, 400f, 22f), "DAY 1", 14, UITheme.Gold, TextAnchor.MiddleRight, FontStyle.Bold);
 
-            UITheme.PixelButton(_panel.transform, "close", "✕", "buttons/btn_neutral_normal", 1192f, 12f, 34f, 34f, 16, Close);
+            // 닫기 버튼도 반드시 GameManager 경유(플레이어 조작/커서 복구 보장)
+            UITheme.PixelButton(_panel.transform, "close", "✕", "buttons/btn_neutral_normal", 1192f, 12f, 34f, 34f, 16,
+                () => { if (GameManager.I != null) GameManager.I.CloseTrading(); else Close(); });
             HLine(_panel.transform, 58f, 1240f);
 
             // 좌측 종목 목록
@@ -329,7 +331,7 @@ namespace StockHouse
                 r.logo.sprite = UITheme.Pic("logos/" + s.logo, 0f);
                 r.name.text = s.name;
                 r.sector.text = s.sector;
-                r.price.text = Mathf.RoundToInt(s.price).ToString("N0");
+                r.price.text = ScreenKit.Price(s.price);
                 float pct = s.ChangePct;
                 r.chg.text = (pct >= 0f ? "▲ " : "▼ ") + Mathf.Abs(pct).ToString("0.00") + "%";
                 r.chg.color = pct >= 0f ? UITheme.Up : UITheme.Down;
@@ -343,22 +345,22 @@ namespace StockHouse
             var cur = Current;
             if (cur != null)
             {
-                _hPrice.text = "₩ " + Mathf.RoundToInt(cur.price).ToString("N0");
+                _hPrice.text = HUDController.Money(cur.price);
                 float pct = cur.ChangePct;
                 _hChg.text = (pct >= 0f ? "+" : "") + pct.ToString("0.00") + "%  (전일 대비)";
                 _hChg.color = pct >= 0f ? UITheme.Up : UITheme.Down;
                 _hPrice.color = pct >= 0f ? UITheme.Up : UITheme.Down;
 
-                _stOpen.text = Mathf.RoundToInt(cur.open).ToString("N0");
-                _stHigh.text = Mathf.RoundToInt(cur.high).ToString("N0");
-                _stLow.text = Mathf.RoundToInt(cur.low).ToString("N0");
-                _stPrev.text = Mathf.RoundToInt(cur.prevClose).ToString("N0");
+                _stOpen.text = ScreenKit.Price(cur.open);
+                _stHigh.text = ScreenKit.Price(cur.high);
+                _stLow.text = ScreenKit.Price(cur.low);
+                _stPrev.text = ScreenKit.Price(cur.prevClose);
 
                 int q = _portfolio.Qty(cur.code);
                 float avg = _portfolio.Avg(cur.code);
                 float pnl = q > 0 ? (cur.price - avg) * q : 0f;
                 _holdInfo.text = "보유 " + q + "주" + (q > 0
-                    ? "  ·  평단 ₩" + Mathf.RoundToInt(avg).ToString("N0") + "  ·  평가손익 " + (pnl >= 0 ? "+" : "") + Mathf.RoundToInt(pnl).ToString("N0")
+                    ? "  ·  평단 " + HUDController.Money(avg) + "  ·  평가손익 " + SignedMoney(pnl)
                     : "  ·  아직 보유하지 않은 종목입니다");
                 _holdInfo.color = q == 0 ? UITheme.Dim : (pnl >= 0 ? UITheme.Up : UITheme.Down);
 
@@ -380,6 +382,10 @@ namespace StockHouse
             _return.color = pct >= 0f ? UITheme.Up : UITheme.Down;
             _assets.color = UITheme.Ink;
 
+            if (_sub != null)
+                _sub.text = "가상 시장 · 수수료 " + (0.15f * _portfolio.feeMult).ToString("0.###") + "% · 매도 거래세 0.18%" +
+                    (_portfolio.feeMult < 0.999f ? " (강화 할인 적용)" : "");
+
             var sb = new System.Text.StringBuilder();
             int n = 0;
             foreach (var kv in _portfolio.qty)
@@ -387,11 +393,16 @@ namespace StockHouse
                 var s = _market.Get(kv.Key);
                 if (s == null) continue;
                 float pnl = (s.price - _portfolio.Avg(kv.Key)) * kv.Value;
-                sb.AppendLine(s.name + "  " + kv.Value + "주   " + (pnl >= 0 ? "+" : "") + Mathf.RoundToInt(pnl).ToString("N0") + "원");
+                sb.AppendLine(s.name + "  " + kv.Value + "주   " + SignedMoney(pnl));
                 if (++n >= 4) break;
             }
             if (n == 0) sb.Append("아직 보유한 종목이 없습니다.");
             if (_holdSummary != null) _holdSummary.text = sb.ToString();
+        }
+
+        public static string SignedMoney(float v)
+        {
+            return (v >= 0f ? "+" : "-") + HUDController.Money(Mathf.Abs(v));
         }
 
         void DrawChart()
@@ -419,6 +430,7 @@ namespace StockHouse
         {
             var s = Current;
             if (s == null || _portfolio == null) return;
+            if (GameManager.I != null && !GameManager.I.PcOn) { ShowMsg("PC가 꺼져 거래 단말기가 작동하지 않습니다."); return; }
             if (GameManager.I != null && GameManager.I.IsBlackout) { ShowMsg("정전으로 단말기가 꺼졌습니다."); return; }
             if (_qty <= 0) { ShowMsg("수량을 1주 이상으로 설정하세요."); return; }
             if (_portfolio.Buy(s, _qty))
@@ -434,6 +446,7 @@ namespace StockHouse
         {
             var s = Current;
             if (s == null || _portfolio == null) return;
+            if (GameManager.I != null && !GameManager.I.PcOn) { ShowMsg("PC가 꺼져 거래 단말기가 작동하지 않습니다."); return; }
             if (GameManager.I != null && GameManager.I.IsBlackout) { ShowMsg("정전으로 단말기가 꺼졌습니다."); return; }
             if (_qty <= 0) { ShowMsg("수량을 1주 이상으로 설정하세요."); return; }
             if (_portfolio.Sell(s, _qty))

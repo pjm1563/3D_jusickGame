@@ -31,6 +31,8 @@ namespace StockHouse
         float _accum;
         int _totalTicks;
         System.Random _rng;
+        float _regime;          // 시장 전체 분위기(하루 기준 드리프트)
+        float _regimeTarget;
 
         public float DayProgress => ticksPerDay <= 0 ? 0f : Mathf.Clamp01(tickInDay / (float)ticksPerDay);
 
@@ -88,6 +90,7 @@ namespace StockHouse
             BuildMarket();
             day = startDay;
             tickInDay = 0;
+            _regime = 0.001f;
             foreach (var s in stocks) s.RecordHistory();
         }
 
@@ -99,6 +102,10 @@ namespace StockHouse
         void Update()
         {
             if (paused || speed <= 0.001f) return;
+            // 일시정지 메뉴/수면/게임오버/강화 전화 모달 중에는 시장을 멈춘다.
+            if (PauseManager.IsPaused) return;
+            var gm = GameManager.I;
+            if (gm != null && (gm.IsSleeping || gm.IsGameOver || gm.IsModalOpen)) return;
             _accum += Time.unscaledDeltaTime * speed;
             int guard = 0;
             while (_accum >= tickInterval && guard++ < 64)
@@ -151,7 +158,9 @@ namespace StockHouse
                 high = price,
                 low = price,
                 volatility = vol,
-                drift = RandomDrift()
+                drift = RandomDrift(),
+                fair = price,
+                trend = RandomTrend()
             };
             stocks.Add(s);
         }
@@ -165,34 +174,45 @@ namespace StockHouse
             tickInDay++;
             _totalTicks++;
 
-            // 날씨/밸런스: 비는 하락 압력, 뇌우는 2배 더 하락. 장기 우상향(수면 후 누적 상승) 완화.
-            float weatherBias = 0f;
+            // 날씨/밸런스: 비는 하루 -0.8% 하락 압력, 뇌우는 그 2배(-1.6%) 하락 압력.
+            // (하루치 드리프트를 틱 수로 나눠 적용한다)
+            float weatherDrift = 0f;
             var gm = GameManager.I;
             if (gm != null && gm.weather != null && gm.weather.today != null)
             {
                 switch (gm.weather.today.sky)
                 {
-                    case Sky.Rain: weatherBias = -0.0012f; break;   // 비: 하락세
-                    case Sky.Storm: weatherBias = -0.0024f; break;  // 뇌우: 비의 2배 하락
-                    case Sky.Clear: weatherBias = 0.00015f; break;
+                    case Sky.Rain: weatherDrift = -0.008f; break;    // 비: 원래 하락세 (-0.8%/일)
+                    case Sky.Storm: weatherDrift = -0.016f; break;   // 뇌우: 기본의 2배 하락 (-1.6%/일)
+                    case Sky.Clear: weatherDrift = 0.0012f; break;
+                    case Sky.Cloudy: weatherDrift = -0.0005f; break;
                 }
             }
 
-            float sigma = 1f / Mathf.Sqrt(Mathf.Max(1, ticksPerDay));
+            float N = Mathf.Max(1, ticksPerDay);
+            float sigma = 1f / Mathf.Sqrt(N);
+            float regimeStep = _regime / N;
+            float weatherStep = weatherDrift / N;
+
             for (int i = 0; i < stocks.Count; i++)
             {
                 var s = stocks[i];
                 if (s.eventTicks > 0) s.eventTicks--;
 
-                float eventPart = s.eventTicks > 0 ? s.eventDrift : 0f;
-                // 평균회귀(너무 오래 오르기만 하는 것 방지) + 약한 음의 기초 드리프트
-                float anchor = Mathf.Max(100f, s.prevClose);
-                float reversion = Mathf.Clamp((anchor - s.price) / anchor, -0.06f, 0.06f) * 0.35f;
-                float baseBias = -0.02f / ticksPerDay; // 하루 기준 약한 하락 편향
+                // 공정가치(fair)는 종목 추세 + 시장 분위기 + 날씨에 따라 천천히 움직인다.
+                float fairStep = (s.trend + weatherDrift) / N + regimeStep
+                    + ((float)_rng.NextDouble() - 0.5f) * 0.0022f / N;
+                s.fair = Mathf.Max(100f, s.fair * (1f + fairStep));
 
-                float step = (s.drift + eventPart + weatherBias + reversion) / ticksPerDay + baseBias
+                // 가격은 공정가치 쪽으로 평균회귀 + 노이즈 + 뉴스 이벤트.
+                float gap = (s.fair - s.price) / Mathf.Max(1f, s.fair);
+                float reversion = Mathf.Clamp(gap, -0.25f, 0.25f) * 0.012f;
+
+                float eventPart = s.eventTicks > 0 ? s.eventDrift / N : 0f;
+                float step = reversion + eventPart + weatherStep * 0.35f
                     + s.volatility * sigma * Gaussian();
-                step = Mathf.Clamp(step, -0.045f, 0.045f); // 한 틱 급등락 제한
+
+                step = Mathf.Clamp(step, -0.035f, 0.035f); // 한 틱 급등락 제한
                 s.price = Mathf.Max(100f, s.price * (1f + step));
                 if (s.price > s.high) s.high = s.price;
                 if (s.price < s.low) s.low = s.price;
@@ -209,6 +229,11 @@ namespace StockHouse
         {
             day++;
             tickInDay = 0;
+
+            // 시장 분위기: 약세장(-0.5%) ~ 강세장(+0.9%), 날이 갈수록 완만히 성장.
+            float growthBias = Mathf.Min(0.0035f, day * 0.00004f);
+            _regime = (float)(_rng.NextDouble() * 0.014 - 0.005) + growthBias;
+
             foreach (var s in stocks)
             {
                 s.prevClose = s.price;
@@ -216,6 +241,7 @@ namespace StockHouse
                 s.high = s.price;
                 s.low = s.price;
                 s.drift = RandomDrift();
+                s.trend = RandomTrend();
                 s.eventTicks = 0;
             }
             // 종목 하나씩 이벤트성 뉴스 확률
@@ -236,7 +262,11 @@ namespace StockHouse
             tickInDay = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp01(p) * ticksPerDay), 0, ticksPerDay - 1);
         }
 
-        float RandomDrift() => (float)(_rng.NextDouble() * 0.34 - 0.20); // 음의 편향으로 장기 인플레 완화
+        // 기존 호환용(약한 음의 편향). 실제 가격은 fair/trend 기반으로 움직인다.
+        float RandomDrift() => (float)(_rng.NextDouble() * 0.20 - 0.10);
+
+        // 종목별 하루 추세: -1.2% ~ +1.6% (평균 +0.2% 정도의 완만한 성장)
+        float RandomTrend() => (float)(_rng.NextDouble() * 0.028 - 0.012);
 
         float Gaussian()
         {
@@ -288,7 +318,7 @@ namespace StockHouse
             {
                 var s = stocks[_rng.Next(stocks.Count)];
                 bool good = _rng.NextDouble() < 0.52;
-                float mag = 0.020f + (float)_rng.NextDouble() * 0.055f;
+                float mag = 0.015f + (float)_rng.NextDouble() * 0.038f;
                 if (!good) mag = -mag;
                 string tmpl = good ? GoodNews[_rng.Next(GoodNews.Length)] : BadNews[_rng.Next(BadNews.Length)];
                 PushNews(string.Format(tmpl, s.name), s.code, mag / 3f, mag);
@@ -322,6 +352,8 @@ namespace StockHouse
             if (s == null || ticks <= 0) return;
             s.eventDrift = impactPct * ticksPerDay / ticks;
             s.eventTicks = Mathf.Max(s.eventTicks, ticks);
+            // 이벤트가 끝난 뒤에도 일부는 공정가치에 반영되어 추세가 이어지게 한다.
+            s.fair = Mathf.Max(100f, s.fair * (1f + impactPct * 0.0035f));
         }
 
         /// <summary>정전 등 돌발 상황: 모든 종목에 즉시 무작위 충격을 준다.</summary>

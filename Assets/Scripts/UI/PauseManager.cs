@@ -57,18 +57,26 @@ namespace StockHouse
             var btn = UITheme.PixelButton(panel, "btn_" + label, label, sprite, 110f, y, 300f, 52f, 20, onClick);
         }
 
+        public static void ResetPaused()
+        {
+            IsPaused = false;
+        }
+
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 var gm = GameManager.I;
+                // 강화 전화(모달)는 ESC로 닫히지 않는다.
+                if (gm != null && gm.IsModalOpen) return;
+                if (IsPaused) { ContinueGame(); return; }
+                if (gm != null && gm.IsGameOver) return;
                 if (gm != null && gm.IsUIOpen)
                 {
-                    gm.CloseAll(); // 주식창이 열려 있으면 창만 닫기
+                    gm.CloseAll(); // 거래창/모니터/스마트폰이 열려 있으면 창만 닫기
                     return;
                 }
-                if (IsPaused) ContinueGame();
-                else PauseGame();
+                PauseGame();
             }
         }
 
@@ -96,7 +104,8 @@ namespace StockHouse
 
             var gm = GameManager.I;
             // 주식창이 열려있지 않을 때만 조작/커서 복구
-            if (gm != null && !gm.IsUIOpen && !gm.IsSleeping)
+            if (gm != null && !gm.IsUIOpen && !gm.IsSleeping && !gm.IsModalOpen && !gm.IsGameOver &&
+                (gm.life == null || !gm.life.IsFainting))
             {
                 if (gm.player != null) { gm.player.canMove = true; gm.player.SetCursor(true); }
                 else { Cursor.visible = false; Cursor.lockState = CursorLockMode.Locked; }
